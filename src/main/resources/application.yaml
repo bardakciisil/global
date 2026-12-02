@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: global
+  datasource:
+    url: jdbc:postgresql://localhost:5442/global
+    username: global
+    password: global
+  jpa:
+    hibernate:
+      ddl-auto: update
+      open-in-view: false
+      properties:
+        hibernate:
+          jdbc:
+            time_zone: UTC
+server:
+  port: 5000
