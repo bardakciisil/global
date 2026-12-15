@@ -16,6 +16,9 @@ spring:
 app:
   cors:
     allowed-origins: http://localhost:5173
+  jwt:
+    # Never commit the real key: set JWT_SECRET, or app.jwt.secret in config/application.yaml (git-ignored).
+    secret: ${JWT_SECRET}
 
 server:
   port: 5000

@@ -1,5 +1,6 @@
 package com.producing.global.user;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional 
     public AuthResponse register(RegisterRequest request) throws Exception {
@@ -29,7 +31,8 @@ public class AuthService {
             throw new Exception("Password is too common choose another one");
         }
 
-        User user = User.register(email, request.password(), request.fullName());
+        String passwordHash = passwordEncoder.encode(request.password());
+        User user = User.register(email, passwordHash, request.fullName());
         user = userRepository.save(user);
 
        

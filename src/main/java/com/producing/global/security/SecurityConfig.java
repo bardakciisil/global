@@ -1,5 +1,6 @@
 package com.producing.global.security;
 
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -23,6 +24,8 @@ public class SecurityConfig {
     private final CorsConfigurationSource corsConfigurationSource;
     private final RestAuthEntryPoint restAuthEntryPoint;
     private final RestAccessDeniedHandler restAccessDeniedHandler;
+    private final RateLimitFilter rateLimitFilter;
+    private final JwtAuthFilter jwtAuthFilter;
 
     @Bean 
     public PasswordEncoder passwordEncoder(){
@@ -38,14 +41,31 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .authorizeHttpRequests(authorization -> authorization
                 .requestMatchers("/api/v1/auth/**").permitAll()
+                // Spring forwards exceptions to /error; without this every error turns into a 401.
+                .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(exceptions -> exceptions
                 .authenticationEntryPoint(restAuthEntryPoint)
-                .accessDeniedHandler(restAccessDeniedHandler));
-        // TODO: add RateLimitFilter and JwtAuthFilter here once they exist:
-        // http.addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
-        //     .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .accessDeniedHandler(restAccessDeniedHandler))
+            .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    // The filters are @Components, so Spring Boot would also register them as plain
+    // servlet filters outside the security chain. Disable that; they run only inside the chain.
+    @Bean
+    public FilterRegistrationBean<RateLimitFilter> rateLimitFilterRegistration(RateLimitFilter filter) {
+        FilterRegistrationBean<RateLimitFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public FilterRegistrationBean<JwtAuthFilter> jwtAuthFilterRegistration(JwtAuthFilter filter) {
+        FilterRegistrationBean<JwtAuthFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 }

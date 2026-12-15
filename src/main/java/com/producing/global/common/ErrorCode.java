@@ -7,6 +7,7 @@ public enum ErrorCode {
     NOT_FOUND(HttpStatus.NOT_FOUND),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED),
     FORBIDDEN(HttpStatus.FORBIDDEN),
+    RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS),
     FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE);
 
     private final HttpStatus status;
