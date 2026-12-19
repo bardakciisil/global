@@ -35,7 +35,9 @@ public class AuthService {
         }
 
         String passwordHash = passwordEncoder.encode(request.password());
-        User user = User.register(email, passwordHash, request.fullName());
+        User user = User.register(email,
+             passwordHash, 
+             request.fullName());
         user = userRepository.save(user);
 
         return toAuthResponse(user);

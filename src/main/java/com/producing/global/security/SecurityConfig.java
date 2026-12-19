@@ -40,6 +40,8 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .authorizeHttpRequests(authorization -> authorization
+                // Must come before the public /auth/** rule: /me needs a valid token.
+                .requestMatchers("/api/v1/auth/me").authenticated()
                 .requestMatchers("/api/v1/auth/**").permitAll()
                 // Spring forwards exceptions to /error; without this every error turns into a 401.
                 .requestMatchers("/error").permitAll()
