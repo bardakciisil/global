@@ -82,4 +82,15 @@ public class WorkspaceService {
         workspaceRepository.save(ws);
     }
 
+    @Transactional
+    public void adjustCounters(UUID workspaceId, int docDelta, long bytesDelta) {
+        Workspace ws = workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Workspace not found"));
+
+        ws.setDocCount(Math.max(0, ws.getDocCount() + docDelta));
+        ws.setBytesUsed(Math.max(0, ws.getBytesUsed() + bytesDelta));
+        workspaceRepository.save(ws);
+    }
+
 }
