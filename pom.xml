@@ -128,6 +128,27 @@
 			<artifactId>spring-ai-commons</artifactId>
 			<version>2.1.1</version>
 		</dependency>
+		<!-- Source:
+		https://mvnrepository.com/artifact/org.springframework.ai/spring-ai-starter-model-openai -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-starter-model-openai</artifactId>
+			<version>2.1.1</version>
+		</dependency>
+		<!-- Source:
+		https://mvnrepository.com/artifact/org.springframework.ai/spring-ai-vector-store -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-vector-store</artifactId>
+			<version>2.1.1</version>
+		</dependency>
+		<!-- Source:
+		https://mvnrepository.com/artifact/org.springframework.ai/spring-ai-starter-vector-store-pgvector -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-starter-vector-store-pgvector</artifactId>
+			<version>2.1.1</version>
+		</dependency>
 
 	</dependencies>
 
