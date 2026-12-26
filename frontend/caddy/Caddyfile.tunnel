@@ -1,0 +1,13 @@
+# Behind Cloudflare Tunnel: Cloudflare handles HTTPS and sends the visitor's address,
+# which the rate limits need. Only the tunnel container can reach this from outside.
+import app.caddy
+
+:80 {
+	# Visitors who come over plain http continue on https.
+	@http header X-Forwarded-Proto http
+	redir @http https://{$DOMAIN}{uri} permanent
+
+	@www host www.{$DOMAIN}
+	redir @www https://{$DOMAIN}{uri} permanent
+	import app {header.Cf-Connecting-Ip} https
+}

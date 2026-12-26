@@ -3,6 +3,7 @@ package com.producing.global.workspace;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 public class WorkspaceService {
 
     private final WorkspaceRepository workspaceRepository;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public Workspace create(UUID ownerId, CreateWorkspaceRequest request) {
@@ -80,17 +82,17 @@ public class WorkspaceService {
         Workspace ws = get(workspaceId, ownerId);
         ws.softDelete();
         workspaceRepository.save(ws);
+        events.publishEvent(new WorkspaceDeletedEvent(workspaceId));
     }
 
     @Transactional
     public void adjustCounters(UUID workspaceId, int docDelta, long bytesDelta) {
-        Workspace ws = workspaceRepository.findById(workspaceId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Workspace not found"));
+        workspaceRepository.adjustCounters(workspaceId, docDelta, 0, bytesDelta);
+    }
 
-        ws.setDocCount(Math.max(0, ws.getDocCount() + docDelta));
-        ws.setBytesUsed(Math.max(0, ws.getBytesUsed() + bytesDelta));
-        workspaceRepository.save(ws);
+    @Transactional
+    public void adjustChatCount(UUID workspaceId, int delta) {
+        workspaceRepository.adjustCounters(workspaceId, 0, delta, 0);
     }
 
 }

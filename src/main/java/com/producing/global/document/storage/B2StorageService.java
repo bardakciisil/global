@@ -19,6 +19,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectVersionsRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
@@ -88,13 +89,27 @@ public class B2StorageService implements StorageService {
                 Instant.now().plus(ttl));
     }
 
+    /** Removes every version. A plain delete would only hide the file and keep its content. */
     @Override
     public void delete(String key) {
+        s3Client.listObjectVersionsPaginator(ListObjectVersionsRequest.builder()
+                .bucket(storageProperties.bucket())
+                .prefix(key)
+                .build())
+                .forEach(page -> {
+                    page.versions().stream().filter(v -> v.key().equals(key))
+                            .forEach(v -> deleteVersion(key, v.versionId()));
+                    page.deleteMarkers().stream().filter(m -> m.key().equals(key))
+                            .forEach(m -> deleteVersion(key, m.versionId()));
+                });
+    }
+
+    private void deleteVersion(String key, String versionId) {
         s3Client.deleteObject(DeleteObjectRequest.builder()
                 .bucket(storageProperties.bucket())
                 .key(key)
+                .versionId(versionId)
                 .build());
-
     }
 
     @Override

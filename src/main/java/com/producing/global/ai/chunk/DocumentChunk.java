@@ -21,7 +21,7 @@ public class DocumentChunk extends BaseEntity {
     @Column(nullable = false,updatable = false)
     private int chunkIndex;
 
-    @Column(nullable = false,updatable = false)
+    @Column(nullable = false,updatable = false,columnDefinition = "text")
     private String content;
 
     @Column(nullable = false,updatable = false)

@@ -1,0 +1,8 @@
+# Local secrets must never end up in an image.
+config
+.env
+.git
+.idea
+target
+frontend
+postman

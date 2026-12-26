@@ -26,7 +26,7 @@ public class StorageKeyFactory {
     public String documentPrefix(UUID workspaceId, UUID documentId) {
         return keyPrefix
                 + "w/" + workspaceId
-                + "d/" + documentId
+                + "/d/" + documentId
                 + "/";
 
     }
@@ -47,6 +47,8 @@ public class StorageKeyFactory {
                 : cleaned;
     }
 
-    // public String extractedKey
+    public String extractedKey(UUID workspaceId, UUID documentId) {
+        return documentPrefix(workspaceId, documentId) + "extracted/text.txt";
+    }
 
 }

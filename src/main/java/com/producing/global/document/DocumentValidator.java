@@ -51,7 +51,7 @@ public class DocumentValidator {
 
         String detectedMime = detectMime(file);
         if (!"application/pdf".equals(detectedMime)) {
-            throw invalid("the file`s content doesn`t match its extension");
+            throw invalid("This is not a valid PDF file");
         }
 
         assertReadablePdf(file);

@@ -29,21 +29,19 @@ public class ChunkEmbeddingService {
             UUID workspaceId,
             List<DocumentChunk> chunks) {
 
-        // Re-chunking creates new chunk ids, so old vectors would not be overwritten.
+        // The new version may have fewer chunks, so overwriting by id is not enough.
         deleteDocument(documentId);
 
         if (chunks.isEmpty()) {
             return;
         }
 
+        List<Document> documents = toDocuments(documentId, workspaceId, chunks);
         int batchSize = Math.max(embeddingProperties.batchSize(), 1);
 
-        for (int from = 0; from < chunks.size(); from += batchSize) {
-            int to = Math.min(from + batchSize, chunks.size());
-            List<Document> batch = toDocuments(
-                    documentId, workspaceId, chunks)
-                    .subList(from, to);
-            vectorStore.add(batch);
+        for (int from = 0; from < documents.size(); from += batchSize) {
+            int to = Math.min(from + batchSize, documents.size());
+            vectorStore.add(documents.subList(from, to));
         }
     }
 

@@ -1,0 +1,21 @@
+# Publishes the site from your own computer through Cloudflare Tunnel, without opening ports:
+# docker compose -f docker-compose.prod.yml -f docker-compose.tunnel.yml up -d --build
+services:
+  api:
+    environment:
+      APP_CORS_ALLOWED_ORIGINS: https://${DOMAIN},http://localhost:8080
+
+  web:
+    command: caddy run --config /etc/caddy/Caddyfile.tunnel
+    # For checking on this computer only: http://localhost:8080
+    ports: !override
+      - "127.0.0.1:8080:80"
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    depends_on:
+      - web
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set it in .env}

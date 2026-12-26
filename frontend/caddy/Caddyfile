@@ -1,0 +1,10 @@
+# On a server: Caddy is reachable from the internet and manages the HTTPS certificates.
+import app.caddy
+
+{$DOMAIN} {
+	import app {remote_host} {scheme}
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

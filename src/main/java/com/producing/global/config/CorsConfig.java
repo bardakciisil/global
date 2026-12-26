@@ -25,6 +25,7 @@ public class CorsConfig {
                     "PUT",
                     "DELETE",
                     "PATCH"));
+        config.setAllowedHeaders(List.of("Authorization","Content-Type"));
         config.setExposedHeaders(List.of("Authorization","Content-Type"));
         config.setAllowCredentials(true);  
         config.setMaxAge(3600L); // 1 hour   

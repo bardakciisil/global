@@ -85,6 +85,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (matches(method, path, HttpMethod.POST, API_PREFIX + "/auth/register")) {
             return new Limit("register", 3, Duration.ofMinutes(1));
         }
+        if (matches(method, path, HttpMethod.POST, API_PREFIX + "/auth/guest")) {
+            return new Limit("guest", 10, Duration.ofHours(1));
+        }
+
+        if (matches(method, path, HttpMethod.POST, API_PREFIX + "/chats/*/messages")) {
+            return new Limit("chat", 20, Duration.ofMinutes(1));
+        }
+
         if (path.startsWith(API_PREFIX)) {
             return new Limit("general", 120, Duration.ofMinutes(1));
         }

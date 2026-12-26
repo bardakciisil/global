@@ -6,29 +6,32 @@ spring:
     username: global
     password: global
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: update
-      open-in-view: false
-      properties:
-        hibernate:
-          jdbc:
-            time_zone: UTC
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  servlet:
+    multipart:
+      # Slightly above app.limits.max-file-bytes so the validator can answer clearly.
+      max-file-size: 26MB
+      max-request-size: 27MB
   ai:
     openai:
       api-key: ${OPENAI_API_KEY}
-    chat:
-      options:
+      chat:
         model: gpt-4o-mini
-        temprature: 0.1
-    embedding:
-      model: text-embedding-3-small
+        temperature: 0.1
+      embedding:
+        model: text-embedding-3-small
     vectorstore:
       pgvector:
         initialize-schema: true
         dimensions: 1536
         index-type: hnsw
-        distance-type: cosine-distance  
-        
+        distance-type: cosine-distance
 
 app:
   cors:
@@ -46,11 +49,36 @@ app:
     workspace-bytes: 524288000
     max-pdf-pages: 800
   embedding:
-    batch-size: 64  
+    batch-size: 64
+  demo:
+    # Visitors can use the app without an account. Their data is removed after the lifetime.
+    enabled: ${DEMO_ENABLED:true}
+    lifetime: 24h
+    max-documents: 5
+    max-questions: 30
+    # For all guests together, which caps the daily OpenAI cost.
+    max-questions-per-day: 500
+  ocr:
+    # Reads scanned PDFs. Needs Tesseract, which the Docker image includes.
+    command: ${TESSERACT_COMMAND:tesseract}
+    languages: tur+eng
+    max-pages: 100
+  chat:
+    # Passages given to the model per question, and how similar they must be (0-1).
+    top-k: 8
+    similarity-threshold: 0.2
+    history-messages: 10
 
   jwt:
     # Never commit the real key: set JWT_SECRET, or app.jwt.secret in config/application.yaml (git-ignored).
     secret: ${JWT_SECRET}
+    ttl: 12h
 
 server:
   port: 5000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

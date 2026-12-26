@@ -10,6 +10,7 @@ public record UserResponse(
     String fullName,
     String role,
     Boolean emailVerified,
+    boolean guest,
     Instant createdAt
 ) {
     public static UserResponse from(User user) {
@@ -19,6 +20,7 @@ public record UserResponse(
             user.getFullName(),
             user.getRole().name(),
             user.isEmailVerified(),
+            user.isGuest(),
             user.getCreatedAt()
         );
     }

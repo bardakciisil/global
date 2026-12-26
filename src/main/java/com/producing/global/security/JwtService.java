@@ -21,10 +21,13 @@ import io.jsonwebtoken.security.Keys;
 public class JwtService {
 
     private final SecretKey key;
+    private final Duration ttl;
 
     // Base64-encoded key of at least 32 bytes. Set it with the JWT_SECRET environment
     // variable or in config/application.yaml (git-ignored); never commit it.
-    public JwtService(@Value("${app.jwt.secret}") String secret) {
+    public JwtService(@Value("${app.jwt.secret}") String secret,
+            @Value("${app.jwt.ttl:12h}") Duration ttl) {
+        this.ttl = ttl;
         this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
     }
 
@@ -36,6 +39,14 @@ public class JwtService {
             UUID userId,
             String email,
             String role) {
+        return generateAccessToken(userId, email, role, ttl);
+    }
+
+    public String generateAccessToken(
+            UUID userId,
+            String email,
+            String role,
+            Duration ttl) {
         Instant now = Instant.now();
 
         return Jwts.builder()
@@ -45,7 +56,7 @@ public class JwtService {
                 .id(UUID.randomUUID().toString())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(
-                        now.plus(Duration.ofHours(1))))
+                        now.plus(ttl)))
                 .signWith(key())
                 .compact();
     }
@@ -63,7 +74,7 @@ public class JwtService {
             String role = claims.get("role", String.class);
             return Optional.of(new AuthPrincipal(userId, email, role));
 
-        } catch (JwtException e) {
+        } catch (JwtException | IllegalArgumentException e) {
 
             return Optional.empty();
 

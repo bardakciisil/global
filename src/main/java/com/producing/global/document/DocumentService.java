@@ -9,17 +9,21 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.producing.global.config.StorageProperties;
+import com.producing.global.demo.DemoLimits;
 import com.producing.global.document.dto.DocumentContentResponse;
 import com.producing.global.document.storage.B2StorageService;
 import com.producing.global.document.storage.PresignedUrl;
 import com.producing.global.document.storage.StorageKeyFactory;
 import com.producing.global.workspace.Workspace;
+import com.producing.global.workspace.WorkspaceDeletedEvent;
 import com.producing.global.workspace.WorkspaceService;
 
 import lombok.RequiredArgsConstructor;
@@ -29,7 +33,7 @@ import software.amazon.awssdk.core.exception.SdkException;
 @RequiredArgsConstructor
 public class DocumentService {
 
-        private static final String STORAGE_WRITE_FAILED = "STORAGE_WRITE_FAILED";
+        static final String STORAGE_WRITE_FAILED = "STORAGE_WRITE_FAILED";
 
         private static final Duration DOWNLOAD_TTL = Duration.ofMinutes(10);
 
@@ -40,6 +44,11 @@ public class DocumentService {
         private final DocumentRepository documentRepository;
         private final StorageProperties storageProperties;
         private final StorageKeyFactory storageKeyFactory;
+        private final DocumentIngestionService ingestionService;
+        private final DocumentPurger purger;
+        private final DemoLimits demoLimits;
+        private final TransactionTemplate transaction;
+        private final ThreadPoolTaskExecutor ingestionExecutor;
 
         public Document upload(
                         UUID workspaceId,
@@ -48,6 +57,7 @@ public class DocumentService {
                         String displayNameOverride) {
 
                 Workspace workspace = workspaceService.get(workspaceId, ownerId);
+                demoLimits.checkUpload(ownerId);
 
                 DocumentValidator.ValidatedUpload validated = documentValidator.validate(file);
 
@@ -105,6 +115,8 @@ public class DocumentService {
 
                 workspaceService.adjustCounters(workspaceId, 1, validated.sizeBytes());
 
+                ingestionService.submit(doc.getId());
+
                 return doc;
         }
 
@@ -131,15 +143,13 @@ public class DocumentService {
                                 pageable);
         }
 
-        public PresignedUrl presignDownload(
-                        UUID documentId,
-                        UUID userId) throws Exception {
+        public PresignedUrl presignDownload(UUID documentId, UUID userId) {
                 Document doc = get(documentId, userId);
-                return b2StorageService.presignGet(
-                                doc.getStorageKey(),
-                                DOWNLOAD_TTL
-
-                );
+                if (doc.getStatus() == DocumentStatus.PENDING || isStorageWriteFailed(doc)) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                        "The file of this document was never stored");
+                }
+                return b2StorageService.presignGet(doc.getStorageKey(), DOWNLOAD_TTL);
         }
 
         public DocumentContentResponse getContent(
@@ -176,19 +186,41 @@ public class DocumentService {
                 doc.setStatus(DocumentStatus.UPLOADED);
                 doc.setErrorCode(null);
                 doc.setErrorMessage(null);
-                return documentRepository.save(doc);
+                doc = documentRepository.save(doc);
+                ingestionService.submit(doc.getId());
+                return doc;
         }
 
-        @Transactional
         public void delete(UUID documentId, UUID ownerId) {
-                Document doc = get(documentId, ownerId);
-                doc.softDelete();
-                documentRepository.save(doc);
+                get(documentId, ownerId);
+                softDelete(documentId);
+        }
 
-                // Documents are only counted once their file has been stored.
-                if (doc.getStatus() != DocumentStatus.PENDING && !isStorageWriteFailed(doc)) {
-                        workspaceService.adjustCounters(
-                                        doc.getWorkspace().getId(), -1, -doc.getSizeBytes());
+        @TransactionalEventListener
+        public void onWorkspaceDeleted(WorkspaceDeletedEvent event) {
+                ingestionExecutor.execute(() -> documentRepository
+                                .findAllByWorkspace_IdAndDeletedAtIsNull(event.workspaceId())
+                                .forEach(doc -> softDelete(doc.getId())));
+        }
+
+        private void softDelete(UUID documentId) {
+                Document deleted = transaction.execute(tx -> {
+                        Document doc = documentRepository.findForUpdate(documentId).orElse(null);
+                        if (doc == null) {
+                                return null;
+                        }
+                        doc.softDelete();
+                        documentRepository.save(doc);
+
+                        // Documents are only counted once their file has been stored.
+                        if (doc.getStatus() != DocumentStatus.PENDING && !isStorageWriteFailed(doc)) {
+                                workspaceService.adjustCounters(
+                                                doc.getWorkspace().getId(), -1, -doc.getSizeBytes());
+                        }
+                        return doc;
+                });
+                if (deleted != null) {
+                        ingestionExecutor.execute(() -> purger.purge(deleted));
                 }
         }
 

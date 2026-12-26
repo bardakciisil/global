@@ -69,7 +69,6 @@ public class WorkspaceController {
     }
 
     @PatchMapping("/{wsId}")
-    @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<WorkspaceResponse> update(
             @CurrentUser UUID userId,
             @Valid @RequestBody UpdateWorkspaceRequest request,

@@ -16,6 +16,7 @@ import com.producing.global.common.ApiResponse;
 import com.producing.global.document.dto.DocumentContentResponse;
 import com.producing.global.document.dto.DocumentResponse;
 import com.producing.global.document.dto.PageResponse;
+import com.producing.global.document.storage.PresignedUrl;
 import com.producing.global.security.CurrentUser;
 
 import lombok.RequiredArgsConstructor;
@@ -103,6 +104,15 @@ public class DocumentController {
     ) {
         documentService.delete(docId, userId);
         return ApiResponse.ok();
+    }
+
+    @GetMapping("/api/v1/documents/{docId}/download")
+    public ApiResponse<PresignedUrl> download(
+            @CurrentUser UUID userId,
+            @PathVariable UUID docId
+
+    ) {
+        return ApiResponse.ok(documentService.presignDownload(docId, userId));
     }
 
 }

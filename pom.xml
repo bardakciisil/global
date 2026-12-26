@@ -67,6 +67,10 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
 		<!-- Source: https://mvnrepository.com/artifact/com.bucket4j/bucket4j_jdk17-core -->
@@ -114,13 +118,6 @@
 			<groupId>com.knuddels</groupId>
 			<artifactId>jtokkit</artifactId>
 			<version>1.1.0</version>
-		</dependency>
-		<!-- Source: https://mvnrepository.com/artifact/org.springframework.ai/spring-ai -->
-		<dependency>
-			<groupId>org.springframework.ai</groupId>
-			<artifactId>spring-ai</artifactId>
-			<version>1.0.0-M6</version>
-			<type>pom</type>
 		</dependency>
 		<!-- Source: https://mvnrepository.com/artifact/org.springframework.ai/spring-ai-commons -->
 		<dependency>
